@@ -78,7 +78,9 @@ jobs:
     - name: Verify APKs (signature, package identity, not debuggable)
       run: |
         set -euo pipefail
-        BT="$ANDROID_HOME/build-tools/37.0.0"
+        # Newest build-tools the runner has (AGP installs what it needs).
+        BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+        echo "Using build-tools: $BT"
         for apk in dist/v*/Vani-v*-arm64-v8a.apk dist/v*/Vani-v*-universal.apk dist/v*/VaniTV-v*.apk; do
           echo "== $apk"
           "$BT/apksigner" verify --verbose --print-certs "$apk"
@@ -93,7 +95,8 @@ jobs:
     - name: Write SHA256SUMS.txt
       run: |
         cd dist/v*
-        shasum -a 256 Vani-v*-*.apk Vani-v*.aab VaniTV-v*.apk VaniWear-v*.apk > SHA256SUMS.txt
+        sha256sum Vani-v*-*.apk Vani-v*.aab VaniTV-v*.apk VaniWear-v*.apk > SHA256SUMS.txt || \
+          shasum -a 256 Vani-v*-*.apk Vani-v*.aab VaniTV-v*.apk VaniWear-v*.apk > SHA256SUMS.txt
         cat SHA256SUMS.txt
 
     - name: Upload build artifacts
