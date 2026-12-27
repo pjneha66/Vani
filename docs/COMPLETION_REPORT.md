@@ -4,7 +4,7 @@
 
 | Field | Value |
 | --- | --- |
-| Vani repository | https://github.com/pjneha66/Vani (remote `origin`; **not yet published** — see "What is left for you") |
+| Vani repository | https://github.com/pjneha66/Vani — **published** (public), default branch `main`, `origin` |
 | Upstream repository | https://github.com/TeamBitChord/BitChord (remote `upstream`) |
 | Upstream commit | `7709344e7a1210945693155a7d61649e04b7bb0e` (BitChord v1.12, 2026-12-24) |
 | Vani commit | the `v1.0.0` tag on `feature/vani-v1.0.0` — `git rev-parse v1.0.0` (release work was first committed as `383e8eb5…`, then amended to carry this report) |
@@ -108,24 +108,35 @@ not exercised here.
 
 ## Release status
 
-**Prepared, not published.** Source is committed and tagged locally on
-`feature/vani-v1.0.0`; all signed artifacts, checksums, notes, reports and
-workflows exist. Publishing needs the Vani GitHub repository to exist.
+**Pushed and CI-verified; release is a draft awaiting your Publish click.**
 
-## What is left for you (2 minutes)
+- `main`, `feature/vani-v1.0.0` and tag `v1.0.0` are on GitHub
+  (https://github.com/pjneha66/Vani).
+- GitHub Actions **Check** runs passed (unit tests, lint report, dev APK build).
+- The tag-triggered **Android Release** run (`52119307817`) succeeded: unit
+  tests, signed prod APKs (arm64-v8a, armeabi-v7a, x86_64, universal), AAB,
+  TV APK, watch APK, `apksigner`/`aapt2` verification, `SHA256SUMS.txt`, and a
+  **draft** release named **"Vani v1.0.0"** with 8 assets
+  (https://github.com/pjneha66/Vani/releases — draft link
+  `.../releases/tag/untagged-2d2003e3dbbab54092ac`).
+- Repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`,
+  `KEY_PASSWORD` are configured from `~/vani-signing/` so future tags sign
+  automatically.
+- The CI-built artifacts are a separate (reproducible) build from the local
+  `dist/v1.0.0/` set — same key, same version, byte sizes within a few dozen
+  bytes; each set has its own SHA-256 list (the release carries CI's).
 
-1. Create `pjneha66/Vani` on GitHub (or connect GitHub in FreeMilk and ask me).
-2. Push: `git push -u origin main feature/vani-v1.0.0 --tags` (or push the
-   branch and open a PR; then merge to `main`).
-3. Add repository secrets for signed CI releases: `KEYSTORE_BASE64`
-   (`base64 -w0 ~/vani-signing/vani-release.keystore`), `KEYSTORE_PASSWORD`,
-   `KEY_ALIAS=vani`, `KEY_PASSWORD` — see `docs/BUILD.md` §4.
-4. The `v1.0.0` tag triggers `.github/workflows/android.yml`, which builds,
-   signs, verifies and attaches the artifacts to a **draft** release
-   "Vani v1.0.0 — Initial Release". Publish it when ready.
-5. Optional: attach `model_beat_this_final0_q8.onnx`, `vocals_umxhq_int8.onnx`,
+## What is left for you
+
+1. Open https://github.com/pjneha66/Vani/releases, review the draft **Vani
+   v1.0.0**, and press **Publish** when you are ready (the update checker and
+   the README download links go live with it).
+2. Optional: attach `model_beat_this_final0_q8.onnx`, `vocals_umxhq_int8.onnx`,
    `stems_scnet_q8.onnx` from `app/src/main/assets` as `model_<file>` assets on
    the release so Automix/Karaoke need no upstream mirror.
+3. Optional: `git branch -f main 59bec021` locally is not needed — `main` is at
+   the release commit `141acfe8`; the feature branch has one empty CI-trigger
+   commit on top.
 
 ## Install
 
