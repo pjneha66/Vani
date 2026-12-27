@@ -2052,7 +2052,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w("BitChord", "topPicks failed: ${e.message}")
+            Log.w("Vani", "topPicks failed: ${e.message}")
             null
         }
     }
@@ -2313,7 +2313,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 onSuccess()
             }.onFailure {
                 // Keep the existing history list untouched — do NOT replace it with an error
-                Log.w("BitChord", "removeFromHistory failed: ${it.message}")
+                Log.w("Vani", "removeFromHistory failed: ${it.message}")
                 onFailure(it)
             }
         }
@@ -4027,7 +4027,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 authStore.clearTransition()
             } catch (e: Throwable) {
                 // Transition stays recorded; recovery will resume or roll back.
-                android.util.Log.e("BitChord", "account switch to $targetAccountId failed: ${e.message}")
+                android.util.Log.e("Vani", "account switch to $targetAccountId failed: ${e.message}")
             } finally {
                 _accountSwitching.value = false
             }

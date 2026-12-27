@@ -32,7 +32,7 @@ import com.music.bitchord.ui.components.PillTextField
 import com.music.bitchord.ui.icons.SfIcons
 
 /**
- * Settings' way in to BitChord Connect, under Listen Together: the PCs this
+ * Settings' way in to Vani Connect, under Listen Together: the PCs this
  * phone plays with, and how many of them are here right now.
  */
 @Composable
@@ -54,7 +54,7 @@ internal fun ConnectSettingsRow(onClick: () -> Unit) {
 }
 
 /**
- * Settings → Connect to PC: whether the BitChord desktop app on this network
+ * Settings → Connect to PC: whether the Vani desktop app on this network
  * can find this phone, what it calls the phone, and the PCs paired with it.
  *
  * Pairing starts on the PC (Devices → Pair a phone): the phone is the one that
@@ -165,7 +165,7 @@ fun ConnectScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) 
     }
 }
 
-/** The BitChord desktop app: its releases are on this page. */
+/** The Vani desktop app: its releases are on this page. */
 private const val PC_APP_URL = "https://github.com/TeamBitChord/BitChord-PC"
 
 @Composable

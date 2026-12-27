@@ -40,13 +40,14 @@ keystore.properties
 .tmp_verify/
 .debug/
 
-# AI agent configuration
-AGENTS.md
+# /output/ holds local scratch output — AGENTS.md itself is tracked for Vani
 /output/
 
-# Built packages — release APKs/bundles are handed out, never committed
+# Built packages — release APKs/bundles are handed out, never committed.
+# dist/ holds the assembled release artifacts on a build machine.
 *.apk
 *.aab
+dist/
 
 # Claude Code session files (launch configs, worktrees)
 .claude/

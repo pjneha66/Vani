@@ -1,0 +1,33 @@
+name: Backend
+
+# The Go party server in backend/ powers Listen Together. Vani does not deploy
+# it anywhere by default; this workflow only builds and tests it. Deploy it to
+# your own host (see backend/README.md) and set LISTEN_TOGETHER_SERVER at build
+# time or in the app's Listen Together screen.
+
+on:
+  push:
+    branches: [main, 'feature/**']
+    paths: ['backend/**', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**']
+
+concurrency:
+  group: backend-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test ./...

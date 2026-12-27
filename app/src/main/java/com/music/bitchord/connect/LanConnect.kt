@@ -70,7 +70,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * BitChord Connect on the phone: the desktop app on the same network, as a
+ * Vani Connect on the phone: the desktop app on the same network, as a
  * speaker this phone can send its music to and as a remote that can send its
  * own here. See [ConnectProtocol] for the wire, [PcSpeaker] for the phone
  * driving the desktop.
@@ -419,7 +419,7 @@ object LanConnect {
         if (server != null) return
         _enabled.value = true
         scope.launch {
-            // The default port only if nothing holds it — another BitChord on
+            // The default port only if nothing holds it — another Vani on
             // this phone, say the installed build beside a dev one. CIO binds
             // in a coroutine of its own after start() returns, so a taken port
             // never reaches the runCatching below: it crashed the app instead
@@ -474,7 +474,7 @@ object LanConnect {
         if (nsdListener != null || port == 0) return
         val nsd = app.getSystemService(Context.NSD_SERVICE) as? NsdManager ?: return
         val info = NsdServiceInfo().apply {
-            serviceName = _name.value.ifBlank { "BitChord" }
+            serviceName = _name.value.ifBlank { "Vani" }
             serviceType = ConnectProtocol.SERVICE_TYPE
             setPort(this@LanConnect.port)
             setAttribute("id", store?.deviceId)
@@ -511,7 +511,7 @@ object LanConnect {
         val hello = (ws.incoming.receive() as? Frame.Text)?.let { decode(it.readText()) } as? Hello
             ?: return ws.close(CloseReason(CloseReason.Codes.PROTOCOL_ERROR, "hello"))
         if (hello.v != ConnectProtocol.VERSION) {
-            ws.sendText(ConnectError("version", "BitChord ${BuildConfig.VERSION_NAME} speaks Connect v${ConnectProtocol.VERSION}"))
+            ws.sendText(ConnectError("version", "Vani ${BuildConfig.VERSION_NAME} speaks Connect v${ConnectProtocol.VERSION}"))
             return ws.close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "version"))
         }
         val clientNonce = Base64.decode(hello.nonce, Base64.NO_WRAP)

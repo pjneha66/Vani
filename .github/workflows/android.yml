@@ -1,12 +1,19 @@
-name: Android Release APK
+name: Android Release
 
+# Signed Vani release. Runs on a tag (vX.Y.Z) and, by hand, on a branch.
+# Produces the phone APKs (per ABI + universal), the AAB, the TV APKs and the
+# watch APK, verifies every phone APK, writes SHA256SUMS.txt and attaches
+# everything to a DRAFT GitHub release. Publishing the draft is a human step.
 on:
   push:
-    branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build-prod-release:
+  build-release:
     runs-on: ubuntu-latest
 
     steps:
@@ -20,16 +27,20 @@ jobs:
         distribution: 'temurin'
         cache: gradle
 
-    - name: Setup Secrets (Keystore & local.properties)
+    - name: Setup secrets (keystore & local.properties)
       run: |
         echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
         echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
         echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
         echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
 
-        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > bitchord-release.jks
+        if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+          echo "::error::KEYSTORE_BASE64 is not set — refusing to build an unsigned release."
+          exit 1
+        fi
+        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > vani-release.keystore
         {
-          echo "storeFile=bitchord-release.jks"
+          echo "storeFile=vani-release.keystore"
           echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
           echo "keyAlias=${{ secrets.KEY_ALIAS }}"
           echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
@@ -38,29 +49,75 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    - name: Build Signed Prod Release APK
-      run: ./gradlew assembleProdRelease
+    - name: Unit tests
+      run: ./gradlew testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest :tv:testDevDebugUnitTest
 
-    - name: Upload APK Artifact
+    - name: Build signed prod release (phone APKs, TV, watch)
+      run: ./gradlew :app:assembleProdRelease :tv:assembleProdRelease
+
+    # AAB carries every ABI itself; splits are for the sideload APKs only.
+    - name: Build signed prod release bundle (AAB)
+      run: ./gradlew :app:bundleProdRelease -Pvani.abiSplits=false
+
+    - name: Collect release artifacts
+      run: |
+        set -euo pipefail
+        VERSION="${GITHUB_REF_NAME#v}"
+        VERSION="${VERSION:-1.0.0}"
+        OUT="dist/v${VERSION}"
+        mkdir -p "$OUT"
+        cp app/build/outputs/apk/prod/release/app-prod-arm64-v8a-release.apk   "$OUT/Vani-v${VERSION}-arm64-v8a.apk"
+        cp app/build/outputs/apk/prod/release/app-prod-armeabi-v7a-release.apk "$OUT/Vani-v${VERSION}-armeabi-v7a.apk"
+        cp app/build/outputs/apk/prod/release/app-prod-x86_64-release.apk      "$OUT/Vani-v${VERSION}-x86_64.apk"
+        cp app/build/outputs/apk/prod/release/app-prod-universal-release.apk   "$OUT/Vani-v${VERSION}-universal.apk"
+        cp app/build/outputs/bundle/prodRelease/app-prod-release.aab          "$OUT/Vani-v${VERSION}.aab"
+        cp tv/build/outputs/apk/prod/release/tv-prod-universal-release.apk     "$OUT/VaniTV-v${VERSION}-universal.apk"
+        cp wearos/build/outputs/apk/prod/release/VaniWear-prod-release.apk     "$OUT/VaniWear-v${VERSION}.apk"
+        ls -la "$OUT"
+
+    - name: Verify APKs (signature, package identity, not debuggable)
+      run: |
+        set -euo pipefail
+        BT="$ANDROID_HOME/build-tools/37.0.0"
+        for apk in dist/v*/Vani-v*-arm64-v8a.apk dist/v*/Vani-v*-universal.apk dist/v*/VaniTV-v*.apk; do
+          echo "== $apk"
+          "$BT/apksigner" verify --verbose --print-certs "$apk"
+          "$BT/aapt2" dump badging "$apk" | head -4
+          if "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$apk" | grep -qi 'debuggable'; then
+            echo "::error::$apk is debuggable"; exit 1
+          fi
+        done
+        "$BT/aapt2" dump badging dist/v*/Vani-v*-universal.apk | grep -q "package: name='com.teamflocks.vani'" \
+          || { echo "::error::wrong application id"; exit 1; }
+
+    - name: Write SHA256SUMS.txt
+      run: |
+        cd dist/v*
+        shasum -a 256 Vani-v*-*.apk Vani-v*.aab VaniTV-v*.apk VaniWear-v*.apk > SHA256SUMS.txt
+        cat SHA256SUMS.txt
+
+    - name: Upload build artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: bitchord-prod-release-signed
-        path: app/build/outputs/apk/prod/release/*.apk
+        name: vani-release
+        path: dist/v*/*
 
-    # Built by the same assembleProdRelease, with the same key. The watch app
-    # only pairs with a phone app signed by the same key, so a prod watch APK
-    # for these phone builds can only come from here, never a local build.
-    - name: Upload Wear OS APK Artifact
-      uses: actions/upload-artifact@v4
+    # Draft only: nothing is published without a human opening the draft and
+    # pressing Publish. The tag is the release name: "Vani v1.0.0".
+    - name: Create draft GitHub release
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: softprops/action-gh-release@v2
       with:
-        name: bitchord-wear-prod-release-signed
-        path: wearos/build/outputs/apk/prod/release/*.apk
-
-    # The same assembleProdRelease builds the TV app too, with the same key, so
-    # release TV APKs come from this run instead of a local machine.
-    - name: Upload Android TV APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: bitchord-tv-prod-release-signed
-        path: tv/build/outputs/apk/prod/release/*.apk
-        if-no-files-found: error
+        draft: true
+        name: 'Vani ${{ github.ref_name }}'
+        tag_name: ${{ github.ref_name }}
+        body_path: docs/RELEASE_NOTES.md
+        files: |
+          dist/v*/Vani-v*-arm64-v8a.apk
+          dist/v*/Vani-v*-armeabi-v7a.apk
+          dist/v*/Vani-v*-x86_64.apk
+          dist/v*/Vani-v*-universal.apk
+          dist/v*/*.aab
+          dist/v*/VaniTV-v*.apk
+          dist/v*/VaniWear-v*.apk
+          dist/v*/SHA256SUMS.txt

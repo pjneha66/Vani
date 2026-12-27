@@ -74,7 +74,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         PlayerPlatform.install(AndroidPlayerHost(this))
         com.music.bitchord.ui.screens.SpeedDialSetting.enabled = AppSettings.homeSpeedDial
         com.music.bitchord.ui.AppUi.install(com.music.bitchord.ui.AndroidAppUiHost)
-        // BitChord Connect: the desktop app on the same network finds this
+        // Vani Connect: the desktop app on the same network finds this
         // phone while the process is up. Keys are read lazily off disk here;
         // the server itself starts on IO.
         com.music.bitchord.connect.LanConnect.init(this)
@@ -279,7 +279,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "BitChord/${BuildConfig.VERSION_NAME} (Android; +https://github.com/TeamBitChord/BitChord)",
+                            "Vani/${BuildConfig.VERSION_NAME} (Android; +https://github.com/pjneha66/Vani)",
                         )
                         .build(),
                 )

@@ -51,6 +51,14 @@ object AutomixModels {
      * disk they keep the plain names.
      */
     private const val RELEASE_URL =
+        "https://github.com/pjneha66/Vani/releases/latest/download/model_"
+
+    /**
+     * The same weight files as published on the upstream BitChord release,
+     * tried only when Vani's own latest release carries no `model_*` asset.
+     * A mirror of public model files: nothing about the listener is sent.
+     */
+    private const val UPSTREAM_RELEASE_URL =
         "https://github.com/TeamBitChord/BitChord/releases/latest/download/model_"
 
     val BEAT = Model(
@@ -251,11 +259,36 @@ object AutomixModels {
     private fun fetch(model: Model, progress: (Long) -> Unit) {
         val target = fileFor(model) ?: return
         val part = File(target.parentFile, "${model.fileName}.part")
-        val url = RELEASE_URL + model.fileName
-        val request = Request.Builder().url(url).build()
+        fetchFrom(RELEASE_URL + model.fileName, model, part, progress) { it == 404 }
+            ?: fetchFrom(UPSTREAM_RELEASE_URL + model.fileName, model, part, progress) { false }
+            ?: throw IOException("No release carries ${model.fileName}")
+        if (!part.renameTo(target)) {
+            part.delete()
+            throw IOException("Could not move ${model.fileName} into place")
+        }
+        progress(model.bytes)
+    }
+
+    /**
+     * One attempt at downloading [model] from [url] into [part]. Returns true
+     * once a verified copy is on disk, or null when the server answered with a
+     * code [mayFallBack] accepts so the caller can try its mirror. Any other
+     * failure throws.
+     */
+    private fun fetchFrom(
+        url: String,
+        model: Model,
+        part: File,
+        progress: (Long) -> Unit,
+        mayFallBack: (Int) -> Boolean,
+    ): Boolean? {
         Log.i(TAG, "Fetching $url")
+        val request = Request.Builder().url(url).build()
         Http.client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${model.fileName}")
+            if (!response.isSuccessful) {
+                if (mayFallBack(response.code)) return null
+                throw IOException("HTTP ${response.code} for ${model.fileName}")
+            }
             val body = response.body ?: throw IOException("Empty body for ${model.fileName}")
             val digest = MessageDigest.getInstance("SHA-256")
             var read = 0L
@@ -283,10 +316,6 @@ object AutomixModels {
                 throw IOException("${model.fileName} failed verification ($read bytes, sha256 $hash)")
             }
         }
-        if (!part.renameTo(target)) {
-            part.delete()
-            throw IOException("Could not move ${model.fileName} into place")
-        }
-        progress(model.bytes)
+        return true
     }
 }

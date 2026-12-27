@@ -166,7 +166,7 @@ class LockScreenActivity : ComponentActivity() {
     private fun requestUnlock() = requestUnlock(then = null)
 
     /**
-     * The BitChord button: unlocks as the swipe does, then opens the app.
+     * The Vani button: unlocks as the swipe does, then opens the app.
      * Where the keyguard won't step aside for this window, the app is started
      * anyway — it waits behind the system lock screen until that is unlocked.
      */
